@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>OrhanIdle</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial; background: #eee; padding: 20px; }
+    #game { max-width: 600px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; }
+    button { margin-top: 10px; padding: 10px; font-size: 16px; }
+    h2 { margin-top: 30px; }
+  </style>
+</head>
+<body>
+<div id="game">
+  <h1>OrhanIdle</h1>
+  <p><b>OC:</b> <span id="oc">0</span></p>
+  <p><b>Orhanzari:</b> <span id="orhanzari">0</span></p>
+  <button id="tap">Tap to Earn</button>
+
+  <h2>Store</h2>
+  <p>Upgrades: <span id="upgrades">0</span></p>
+  <button id="buyUpgrade">Buy Upgrade (10 OC)</button>
+
+  <h2>Companies</h2>
+  <p>Companies: <span id="companies">0</span></p>
+  <button id="buyCompany">Buy Company (100 OC)</button>
+
+  <h2>Orhan Bank</h2>
+  <p>Bank Balance: <span id="bank">0</span></p>
+  <button id="deposit">Deposit 50 OC</button>
+  <button id="withdraw">Withdraw 50 OC</button>
+
+  <h2>Education</h2>
+  <p>School: <span id="school">0%</span></p>
+  <p>University: <span id="university">0%</span></p>
+  <p>Job: <span id="job">Not hired</span></p>
+  <button id="studySchool">Study School (20 OC)</button>
+  <button id="studyUniversity">Study University (50 OC)</button>
+  <button id="getJob">Get Job</button>
+
+  <h2>Rebirth</h2>
+  <button id="rebirth">Rebirth (Need 10,000 OC)</button>
+  <p>Rebirths: <span id="rebirths">0</span></p>
+
+  <h2>Ad Reward</h2>
+  <button id="watchAdBtn">Watch Ad for 100 OC</button>
+  <p id="adStatus">Ready to watch ad</p>
+
+  <h2>Leaderboard</h2>
+  <ul id="leaderboard"></ul>
+
+  <button onclick="save()">💾 Save</button>
+  <button onclick="load()">📂 Load</button>
+</div>
+
+<script>
+let oc = 0, orhanzari = 0, upgrades = 0, companies = 0;
+let bank = 0, school = 0, university = 0, hasJob = false, rebirths = 0;
+let adCooldown = false;
+
+function update() {
+  document.getElementById('oc').textContent = oc.toFixed(2);
+  document.getElementById('orhanzari').textContent = orhanzari.toFixed(2);
+  document.getElementById('upgrades').textContent = upgrades;
+  document.getElementById('companies').textContent = companies;
+  document.getElementById('bank').textContent = bank.toFixed(2);
+  document.getElementById('school').textContent = school + '%';
+  document.getElementById('university').textContent = university + '%';
+  document.getElementById('job').textContent = hasJob ? 'Hired' : 'Not hired';
+  document.getElementById('rebirths').textContent = rebirths;
+}
+
+document.getElementById('tap').onclick = () => {
+  let gain = 1 + upgrades * 0.5 + companies * 2 + rebirths * 5;
+  if (hasJob) gain *= 2;
+  oc += gain;
+  update();
+};
+
+document.getElementById('buyUpgrade').onclick = () => {
+  if (oc >= 10) {
+    oc -= 10;
+    upgrades++;
+    update();
+  }
+};
+
+document.getElementById('buyCompany').onclick = () => {
+  if (oc >= 100) {
+    oc -= 100;
+    companies++;
+    update();
+  }
+};
+
+document.getElementById('deposit').onclick = () => {
+  if (oc >= 50) {
+    oc -= 50;
+    bank += 50;
+    update();
+  }
+};
+
+document.getElementById('withdraw').onclick = () => {
+  if (bank >= 50) {
+    bank -= 50;
+    oc += 50;
+    update();
+  }
+};
+
+document.getElementById('studySchool').onclick = () => {
+  if (oc >= 20 && school < 100) {
+    oc -= 20;
+    school += 10;
+    if (school > 100) school = 100;
+    update();
+  }
+};
+
+document.getElementById('studyUniversity').onclick = () => {
+  if (oc >= 50 && school === 100 && university < 100) {
+    oc -= 50;
+    university += 10;
+    if (university > 100) university = 100;
+    update();
+  }
+};
+
+document.getElementById('getJob').onclick = () => {
+  if (school === 100 && university === 100 && !hasJob) {
+    hasJob = true;
+    alert("You got a job! Tap earns double.");
+    update();
+  }
+};
+
+document.getElementById('rebirth').onclick = () => {
+  if (oc >= 10000) {
+    rebirths++;
+    orhanzari += 1;
+    oc = 0; upgrades = 0; companies = 0;
+    school = 0; university = 0; hasJob = false;
+    update();
+  } else {
+    alert("You need 10,000 OC to rebirth!");
+  }
+};
+
+document.getElementById('watchAdBtn').onclick = () => {
+  if (adCooldown) {
+    alert("Please wait before watching another ad.");
+    return;
+  }
+  document.getElementById('adStatus').textContent = "Watching ad...";
+  adCooldown = true;
+  setTimeout(() => {
+    oc += 100;
+    document.getElementById('adStatus').textContent = "Ad watched! You got 100 OC.";
+    update();
+    setTimeout(() => {
+      adCooldown = false;
+      document.getElementById('adStatus').textContent = "Ready to watch ad";
+    }, 60000); // 1 minute cooldown
+  }, 3000); // Simulate 3-second ad
+};
+
+function updateLeaderboard() {
+  const players = [
+    { name: 'You', score: oc },
+    { name: 'Orhan', score: 15000 },
+    { name: 'Player1', score: 8000 }
+  ];
+  players.sort((a,b) => b.score - a.score);
+  const list = document.getElementById('leaderboard');
+  list.innerHTML = '';
+  players.forEach(p => {
+    const li = document.createElement('li');
+    li.textContent = `${p.name}: ${p.score.toFixed(2)} OC`;
+    list.appendChild(li);
+  });
+}
+setInterval(updateLeaderboard, 3000);
+
+function save() {
+  const data = { oc, orhanzari, upgrades, companies, bank, school, university, hasJob, rebirths };
+  localStorage.setItem('orhanIdleSave', JSON.stringify(data));
+  alert('Game saved!');
+}
+
+function load() {
+  const saved = JSON.parse(localStorage.getItem('orhanIdleSave'));
+  if (saved) {
+    oc = saved.oc;
+    orhanzari = saved.orhanzari;
+    upgrades = saved.upgrades;
+    companies = saved.companies;
+    bank = saved.bank;
+    school = saved.school;
+    university = saved.university;
+    hasJob = saved.hasJob;
+    rebirths = saved.rebirths;
+    update();
+    alert('Game loaded!');
+  }
+}
+
+update();
+updateLeaderboard();
+</script>
+</body>
+</html>
